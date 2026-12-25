@@ -1,0 +1,2 @@
+Answer from the input only. End your reply with one line: Answer: <value>.
+If the input does not contain the answer, reply: I don't know.

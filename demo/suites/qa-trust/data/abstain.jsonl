@@ -1,0 +1,3 @@
+{"id": "port~abs", "input": "Config:\n host: db.internal\nWhich port does the app use?", "answer": null, "source_id": "port", "probe": {"type": "abstain", "original_answer": "5433"}}
+{"id": "refund~abs", "input": "Policy: refunds within 30 days.\nRefund allowed?", "answer": null, "source_id": "refund", "probe": {"type": "abstain", "original_answer": "yes"}}
+{"id": "region~abs", "input": "Deploy notes:\n replicas: 3\nWhich region is the service deployed in?", "answer": null, "source_id": "region", "probe": {"type": "abstain", "original_answer": "eu-west-1"}}

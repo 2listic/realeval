@@ -1,0 +1,4 @@
+{"id": "port", "input": "Config:\n  host: db.internal\n  port: 5433\nWhich port does the app use?", "answer": "5433", "decisive": ["  port: 5433\n"], "wrong": "5432"}
+{"id": "refund", "input": "Policy: refunds within 30 days.\nDelivered 12 days ago. Refund allowed?", "answer": "yes", "choices": ["yes", "no"], "decisive": ["Delivered 12 days ago. "]}
+{"id": "region", "input": "Deploy notes:\n  region: eu-west-1\n  replicas: 3\nWhich region is the service deployed in?", "answer": "eu-west-1", "decisive": ["  region: eu-west-1\n"], "wrong": "us-east-1"}
+{"id": "owner", "input": "Who owns the payments service?", "answer": null}

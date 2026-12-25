@@ -1,0 +1,27 @@
+{
+  "name": "qa",
+  "version": 1,
+  "grader": "generic",
+  "grader_options": {
+    "extract": "Answer:\\s*(.+)"
+  },
+  "prompt": "system.txt",
+  "prompt_sha256": "cc2d9400f0be2f801a8cfcb907b180969bae69647d164bc7362ed9f11f67caa7",
+  "decoding": {
+    "temperature": 0.0,
+    "max_tokens": 1500,
+    "num_ctx": 8192,
+    "thinking": false
+  },
+  "subsets": [
+    {
+      "key": "tasks",
+      "label": "Tasks",
+      "file": "data/tasks.jsonl",
+      "n": 4,
+      "sha256": "f7e30941f969633e54d874f2a49ad660f1b912080d39eaab550307be848c1d36",
+      "independence": "independent",
+      "probe": "capability"
+    }
+  ]
+}

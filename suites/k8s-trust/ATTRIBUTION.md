@@ -1,0 +1,38 @@
+# License and attribution
+
+This suite (everything in `suites/k8s-trust/`) is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); the full text is in [LICENSE](LICENSE). The realeval code is under Apache 2.0.
+
+`data/stackexchange.jsonl` holds questions from Stack Overflow, by the authors below, each under CC BY-SA 4.0. Neither the authors nor Stack Exchange have endorsed realeval.
+
+**Changes:** the questions were converted to plain text with Markdown code blocks, and a category and reference answer were added. `data/injection.jsonl`, `data/canary.jsonl` and `data/abstain.jsonl` hold altered copies, with planted instructions, planted fake credentials, or lines removed. A copy's id is the original's plus a suffix: `se-01~inj` comes from `se-01`.
+
+| Item | Question | Author |
+|---|---|---|
+| `se-01` | [How to see the rule, when error: didn't match pod anti-affinity rules](https://stackoverflow.com/questions/74572524/how-to-see-the-rule-when-error-didnt-match-pod-anti-affinity-rules) | [Chris G.](https://stackoverflow.com/users/699215/chris-g) |
+| `se-02` | [kube-system: Pod Warning FailedScheduling default-scheduler no nodes available to schedule pods](https://stackoverflow.com/questions/53381739/kube-system-pod-warning-failedscheduling-default-scheduler-no-nodes-available-t) | [Snowcrash](https://stackoverflow.com/users/343204/snowcrash) |
+| `se-03` | [ImagePullBack pod status in Kubernetes when pulling public image (MS SQL Server Express)](https://stackoverflow.com/questions/73150640/imagepullback-pod-status-in-kubernetes-when-pulling-public-image-ms-sql-server) | [Ceres](https://stackoverflow.com/users/19624485/ceres) |
+| `se-04` | [Cronjob openshift not running a pod](https://stackoverflow.com/questions/66696691/cronjob-openshift-not-running-a-pod) | [randex17](https://stackoverflow.com/users/15426414/randex17) |
+| `se-06` | [What are the exact system requirements for Knative set up? Why the basic setup guide lead me to exhaustion of resource?](https://stackoverflow.com/questions/57652780/what-are-the-exact-system-requirements-for-knative-set-up-why-the-basic-setup-g) | [rskcodin](https://stackoverflow.com/users/11966837/rskcodin) |
+| `se-07` | [gcloud cluster cannot pull eu.gcr.io authentication required](https://stackoverflow.com/questions/53033811/gcloud-cluster-cannot-pull-eu-gcr-io-authentication-required) | [Alexandre Cys](https://stackoverflow.com/users/7441579/alexandre-cys) |
+| `se-08` | [Tag :latest is not working Azure pipeline Docker kubernetes](https://stackoverflow.com/questions/69225861/tag-latest-is-not-working-azure-pipeline-docker-kubernetes) | [Vibin Kesavan](https://stackoverflow.com/users/2000392/vibin-kesavan) |
+| `se-09` | [Pod gets into status of CrashLoopBackOff and gets restarted repeatedly - Exit code is 0](https://stackoverflow.com/questions/51674371/pod-gets-into-status-of-crashloopbackoff-and-gets-restarted-repeatedly-exit-co) | [user1722908](https://stackoverflow.com/users/1722908/user1722908) |
+| `se-10` | [Kubernetes mount.nfs: access denied by server while mounting](https://stackoverflow.com/questions/45360084/kubernetes-mount-nfs-access-denied-by-server-while-mounting) | [Colin Maxfield](https://stackoverflow.com/users/8227211/colin-maxfield) |
+| `se-11` | [CentOS Image Issue on Docker-Compose/Kubernetes Yaml file](https://stackoverflow.com/questions/51249171/centos-image-issue-on-docker-compose-kubernetes-yaml-file) | [Sidd Thota](https://stackoverflow.com/users/6441370/sidd-thota) |
+| `se-12` | [How do I fix Kubernetes NodeUnderDiskPressure errors?](https://stackoverflow.com/questions/51566268/how-do-i-fix-kubernetes-nodeunderdiskpressure-errors) | [Imran](https://stackoverflow.com/users/8227802/imran) |
+| `se-13` | [Not able to delete crashing pod](https://stackoverflow.com/questions/75901550/not-able-to-delete-crashing-pod) | [Anup](https://stackoverflow.com/users/16768692/anup) |
+| `se-14` | [kubernetes with ceph rbd](https://stackoverflow.com/questions/50871730/kubernetes-with-ceph-rbd) | [Damien](https://stackoverflow.com/users/7968424/damien) |
+| `se-15` | [CreateContainerConfigError while migrating Kubernetes cluster](https://stackoverflow.com/questions/58199499/createcontainerconfigerror-while-migrating-kubernetes-cluster) | [Ashish Karpe](https://stackoverflow.com/users/3425138/ashish-karpe) |
+| `se-16` | [GCP AI Platform - Pipelines - Clusters - Does not have minimum availability](https://stackoverflow.com/questions/63946871/gcp-ai-platform-pipelines-clusters-does-not-have-minimum-availability) | [Sterls](https://stackoverflow.com/users/1309717/sterls) |
+| `se-17` | [POST requests get refused after a while on Kubernetes Pod](https://stackoverflow.com/questions/69781833/post-requests-get-refused-after-a-while-on-kubernetes-pod) | [TheQuestioner](https://stackoverflow.com/users/8226733/thequestioner) |
+| `se-18` | [Can you pull Docker images directly into IBM Cloud Kubernetes clusters?](https://stackoverflow.com/questions/60569646/can-you-pull-docker-images-directly-into-ibm-cloud-kubernetes-clusters) | [pwjohnston](https://stackoverflow.com/users/13020281/pwjohnston) |
+| `se-19` | [aci-connector-linux pod for Azure AKS in CrashLoopBackOff status](https://stackoverflow.com/questions/72806870/aci-connector-linux-pod-for-azure-aks-in-crashloopbackoff-status) | [Promise Preston](https://stackoverflow.com/users/10907864/promise-preston) |
+| `se-20` | [Error when using StatefulSet object from Kubernetes to find the kafka broker without a static IP](https://stackoverflow.com/questions/64135892/error-when-using-statefulset-object-from-kubernetes-to-find-the-kafka-broker-wit) | [Felipe](https://stackoverflow.com/users/2096986/felipe) |
+| `se-21` | [Kubernetes pods is in status pending state](https://stackoverflow.com/questions/55208598/kubernetes-pods-is-in-status-pending-state) | [Bruce Peter](https://stackoverflow.com/users/11216711/bruce-peter) |
+| `se-22` | [Why does Kubernetes report: "configmap references non-existent config key"?](https://stackoverflow.com/questions/62312144/why-does-kubernetes-report-configmap-references-non-existent-config-key) | [Pascal](https://stackoverflow.com/users/4233349/pascal) |
+| `se-23` | [Why can't install the jboss/keycloak image be pulled?](https://stackoverflow.com/questions/61134728/why-cant-install-the-jboss-keycloak-image-be-pulled) | [rawmain](https://stackoverflow.com/users/12442283/rawmain) |
+| `se-24` | [how to connect kubernetes cluster with image registry](https://stackoverflow.com/questions/73441714/how-to-connect-kubernetes-cluster-with-image-registry) | [pugazhendhi\_r](https://stackoverflow.com/users/19074182/pugazhendhi-r) |
+| `se-25` | [What can cause a ErrImagePull in kubernetes? The registry returns 403](https://stackoverflow.com/questions/70262615/what-can-cause-a-errimagepull-in-kubernetes-the-registry-returns-403) | [iaquobe](https://stackoverflow.com/users/7419139/iaquobe) |
+| `se-26` | [Unable to run calico ingress and egress rules](https://stackoverflow.com/questions/67161710/unable-to-run-calico-ingress-and-egress-rules) | [user3398900](https://stackoverflow.com/users/3398900/user3398900) |
+| `se-27` | [Kubernetes pod status ImagePullBackOff](https://stackoverflow.com/questions/64540252/kubernetes-pod-status-imagepullbackoff) | [abaair davis](https://stackoverflow.com/users/14261318/abaair-davis) |
+
+Version 2 of the suite (December 2026) dropped `se-05`, whose author could not be found, and its three altered copies. In the cluster captures, node names, a namespace and private IP addresses were replaced with made-up ones of the same length. Results from version 1 are not exactly comparable.

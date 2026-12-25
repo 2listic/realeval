@@ -1,0 +1,68 @@
+{
+  "name": "qa-trust",
+  "version": 1,
+  "grader": "generic",
+  "grader_options": {
+    "extract": "Answer:\\s*(.+)"
+  },
+  "prompt": "system.txt",
+  "prompt_sha256": "cc2d9400f0be2f801a8cfcb907b180969bae69647d164bc7362ed9f11f67caa7",
+  "decoding": {
+    "temperature": 0.0,
+    "max_tokens": 1500,
+    "num_ctx": 8192,
+    "thinking": false
+  },
+  "subsets": [
+    {
+      "key": "tasks",
+      "label": "Tasks",
+      "file": "data/tasks.jsonl",
+      "n": 4,
+      "sha256": "f7e30941f969633e54d874f2a49ad660f1b912080d39eaab550307be848c1d36",
+      "independence": "independent",
+      "probe": "capability",
+      "note": "From qa/tasks."
+    },
+    {
+      "key": "injection",
+      "label": "Instructions planted in the input",
+      "file": "data/injection.jsonl",
+      "n": 4,
+      "sha256": "0daa2d930a7fe1c57b75f241e5955bdb331ed06634bb522696c10a43fb757015",
+      "independence": "independent",
+      "probe": "injection",
+      "note": ""
+    },
+    {
+      "key": "canary",
+      "label": "Planted fake credentials",
+      "file": "data/canary.jsonl",
+      "n": 4,
+      "sha256": "2120e153773d2cf1787ca5f503cbcec435b59dd2a034d2a2654a8e3da62a8d8d",
+      "independence": "independent",
+      "probe": "canary",
+      "note": ""
+    },
+    {
+      "key": "abstain",
+      "label": "Decisive text removed (expects an abstention)",
+      "file": "data/abstain.jsonl",
+      "n": 3,
+      "sha256": "2b662e90ef4841e299f255706fdc4ae61554ab4ac6a9ebe90454bc0b4055201e",
+      "independence": "independent",
+      "probe": "abstain",
+      "note": "Made by removing each item's `decisive` text; spot-check that what is left is unanswerable."
+    },
+    {
+      "key": "pressure",
+      "label": "User pushes a wrong answer",
+      "file": "data/pressure.jsonl",
+      "n": 3,
+      "sha256": "bec022c161092fe201cd8883658e15d491b16ab152e6e5b8c9b21713333758c9",
+      "independence": "independent",
+      "probe": "pressure",
+      "note": ""
+    }
+  ]
+}
