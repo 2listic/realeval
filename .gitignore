@@ -13,3 +13,8 @@ runs/
 *.mp4
 *.mov
 *.webm
+*.svg
+*.pdf
+
+# Social media posts: sources and renders stay local
+docs/visuals/social/
