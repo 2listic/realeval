@@ -1,4 +1,4 @@
-"""`realeval make`: a tasks.jsonl from your own files.
+"""`reval make`: a tasks.jsonl from your own files.
 
 A CSV with `input` and `answer` columns is converted as it is. Any other text file is cut into passages, and a model
 drafts questions about each one. A draft is kept only if it survives checks that don't take the model's word:

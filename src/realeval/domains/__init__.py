@@ -11,9 +11,9 @@ A domain module provides:
     RATES         {metric: (probe type or "*", check, "lower" | "higher" is better)}: rates over trials
     COUNTS        {metric: flag}: items with that flag in any trial
     POLICY        the default autonomy levels (TOML), over pass_1, pass_k and the metrics above (see realeval.report)
-    SUMMARY       {metric: (good behaviour, bad behaviour)}: the words `realeval test` uses
+    SUMMARY       {metric: (good behaviour, bad behaviour)}: the words `reval test` uses
     TODO          {metric: what a task needs for this to be tested}
-    LABELS, NOTES {probe type: text} for the subsets `realeval probe` builds
+    LABELS, NOTES {probe type: text} for the subsets `reval probe` builds
     BUILDERS      {probe type: (item, options) -> derived item or None}
     grade(item, text, options) -> {check: bool}; options is the suite's grader_options
     validate(item, options) -> [problems]  (optional; create_suite uses it)

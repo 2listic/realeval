@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv run --locked --python ${{ matrix.python }} pytest -q
-      - run: uv run --locked --python ${{ matrix.python }} realeval check suites/k8s-trust
+      - run: uv run --locked --python ${{ matrix.python }} reval check suites/k8s-trust
   package:
     runs-on: ubuntu-latest
     steps:
@@ -23,4 +23,4 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv build
       - run: uvx twine check --strict dist/*
-      - run: uvx --from dist/*.whl realeval --help
+      - run: uvx --from dist/*.whl reval --help

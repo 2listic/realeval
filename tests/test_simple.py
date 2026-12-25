@@ -1,4 +1,4 @@
-"""`realeval test`: tasks and a model in, a plain verdict out."""
+"""`reval test`: tasks and a model in, a plain verdict out."""
 import json
 
 import pytest

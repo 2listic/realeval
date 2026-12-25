@@ -1,4 +1,4 @@
-"""`realeval make`: tasks from files, kept only when they hold."""
+"""`reval make`: tasks from files, kept only when they hold."""
 import json
 
 import pytest

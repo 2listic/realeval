@@ -184,7 +184,7 @@ def to_markdown(r: TrustReport) -> str:
           f"**Level reached: {r.level or 'none'}**", ""]
     if r.failed_requests or r.missing_replies:
         md += [f"> Incomplete run: {r.failed_requests} requests failed and {r.missing_replies} replies are missing, so no "
-               "level can be reached. Run the same `realeval test` command again to finish it.", ""]
+               "level can be reached. Run the same `reval test` command again to finish it.", ""]
     for name, lv in r.levels.items():
         md.append(f"- **{name}** {'✓' if lv.ok else '✗'} {lv.description}")
         md += [f"  - {f}" for f in lv.failed]

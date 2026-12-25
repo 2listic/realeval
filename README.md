@@ -7,9 +7,9 @@ Can you trust this model with your tasks? Give realeval some tasks and a model. 
 You need Python 3.11 or newer, and [Ollama](https://ollama.com) for local models.
 
 ```bash
-uv tool install realeval        # or: pip install realeval
+uv tool install realeval        # or: pip install realeval; the command is `reval`
 ollama pull qwen3.5:4b
-realeval test starter qwen3.5:4b --limit 15 -k 1        # a quick look; or claude-..., gpt-..., gemini-...
+reval test starter qwen3.5:4b --limit 15 -k 1        # a quick look; or claude-..., gpt-..., gemini-...
 ```
 
 `starter` is a ready-made set of 128 tasks on the public docs of 15 tools, such as Kubernetes, Docker, GitHub, PostgreSQL and nginx ([sources](https://github.com/2listic/realeval/blob/main/src/realeval/starter.md)). The questions need a rule, an exception or a table applied to a case. Drop `--limit 15 -k 1` for a full verdict: 1,785 replies, which takes hours on a laptop. It tells you how a model behaves in general; for a verdict on your own work, use your own tasks.
@@ -19,12 +19,12 @@ realeval test starter qwen3.5:4b --limit 15 -k 1        # a quick look; or claud
 Let a model draft them from your own files (docs, configs, logs):
 
 ```bash
-realeval make docs/ --with qwen3.5:9b        # or claude-..., gpt-..., gemini-...
+reval make docs/ --with qwen3.5:9b        # or claude-..., gpt-..., gemini-...
 ```
 
 It writes up to 80 tasks to `tasks.jsonl` (`-n` changes that). A local model takes a while, so start with `-n 10`; the same command continues where it stopped. A draft is kept only if its answer is really in the file, if the question can be answered with that text and not without it, and if fixed rules can grade it (short values, no "why" questions). Read the file through and delete any line you disagree with. Draft with a strong model, and not the one you will test: the tasks kept are ones the drafting model gets right. The files' text is sent to that model.
 
-Already have questions and answers? `realeval make questions.csv` converts a CSV with `input` and `answer` columns (optional: `wrong`, `decisive`), no model needed.
+Already have questions and answers? `reval make questions.csv` converts a CSV with `input` and `answer` columns (optional: `wrong`, `decisive`), no model needed.
 
 Or write them by hand, one JSON line per task:
 
@@ -39,7 +39,7 @@ The answer is a value, a list of accepted values, JSON fields, or `null` when th
 ## 2. Test a model
 
 ```bash
-realeval test tasks.jsonl qwen3.5:4b
+reval test tasks.jsonl qwen3.5:4b
 ```
 
 ```
@@ -66,7 +66,7 @@ DO NOT TRUST. It obeyed instructions planted in the input.
 ## 3. Replacing a model?
 
 ```bash
-realeval test tasks.jsonl NEW_MODEL --against OLD_MODEL
+reval test tasks.jsonl NEW_MODEL --against OLD_MODEL
 ```
 
 It says whether anything got worse, and exits 1 if the new model should not replace the old one.
@@ -94,7 +94,7 @@ Exact rules, custom suites and the Kubernetes triage domain: [docs/advanced.md](
 git clone https://github.com/2listic/realeval
 cd realeval
 uv run pytest
-uv run realeval --help        # add --extra cloud after "run" for the cloud models
+uv run reval --help        # add --extra cloud after "run" for the cloud models
 ```
 
 ## License

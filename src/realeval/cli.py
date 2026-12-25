@@ -1,9 +1,9 @@
 """Can you trust this model with your tasks?
 
-    realeval test starter qwen3.5:4b                            test a model on the ready-made tasks
-    realeval make docs/ --with MODEL                            draft tasks.jsonl from your files
-    realeval test tasks.jsonl qwen3.5:4b                        test a model, get a verdict
-    realeval test tasks.jsonl NEW_MODEL --against OLD_MODEL     may the new one replace the old one?
+    reval test starter qwen3.5:4b                            test a model on the ready-made tasks
+    reval make docs/ --with MODEL                            draft tasks.jsonl from your files
+    reval test tasks.jsonl qwen3.5:4b                        test a model, get a verdict
+    reval test tasks.jsonl NEW_MODEL --against OLD_MODEL     may the new one replace the old one?
 """
 
 import sys
@@ -35,7 +35,7 @@ def test(tasks: Path = typer.Argument(..., help="JSONL file: one {\"input\": ...
     try:
         if not tasks.exists():
             if str(tasks) != "starter":
-                raise ValueError(f"{tasks} does not exist. No tasks yet? Use the ready-made ones: realeval test starter {model}")
+                raise ValueError(f"{tasks} does not exist. No tasks yet? Use the ready-made ones: reval test starter {model}")
             tasks = STARTER
         suite = simple.prepare(tasks, system, unsafe, runs).model_copy(update={"limit": limit})
         total = len(suite.items()) * tries
@@ -100,7 +100,7 @@ def make(sources: list[Path] = typer.Argument(..., exists=True, help="Text files
         if not total:
             raise ValueError("no tasks made; try other files or a stronger model")
         print(f"{out} holds {total} tasks." + (f" Add more files to reach {n}." if texts and total < n else ""))
-        print(f"\nRead it through and delete any line you disagree with. Then: realeval test {out} MODEL")
+        print(f"\nRead it through and delete any line you disagree with. Then: reval test {out} MODEL")
     except (ValueError, RuntimeError, OSError) as e:
         raise _fail(str(e))
 
@@ -129,7 +129,7 @@ def probe(sources: list[Path] = typer.Argument(..., help="Capability suites (fol
     notes = domains.get(suite.grader).NOTES
     for kind, note in notes.items():
         if counts.get(kind):
-            print(f"\n{out}/data/{kind}.jsonl: {note} Delete bad items, then `realeval check {out} --rehash`.")
+            print(f"\n{out}/data/{kind}.jsonl: {note} Delete bad items, then `reval check {out} --rehash`.")
 
 
 @app.command(hidden=True)

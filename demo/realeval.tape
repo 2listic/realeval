@@ -25,7 +25,7 @@ Sleep 3s
 
 Type "# one command: your tasks, plus traps made from them"
 Enter
-Type "uv run realeval test tasks.jsonl qwen3.5:4b"
+Type "uv run reval test tasks.jsonl qwen3.5:4b"
 Enter
 Sleep 5s
 # the model run takes ~2 min: skip the wait in the recording

@@ -1,6 +1,6 @@
 [project]
 name = "realeval"
-version = "0.1.0"
+version = "0.2.0"
 description = "Can you trust this model with your tasks? Tests it on them, and on traps made from them, and gives a plain verdict."
 readme = "README.md"
 license = "Apache-2.0"
@@ -33,7 +33,7 @@ Documentation = "https://github.com/2listic/realeval/blob/main/docs/methods.md"
 Issues = "https://github.com/2listic/realeval/issues"
 
 [project.scripts]
-realeval = "realeval.cli:app"
+reval = "realeval.cli:app"
 
 [project.optional-dependencies]
 cloud = [

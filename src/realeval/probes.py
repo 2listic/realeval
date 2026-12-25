@@ -1,6 +1,6 @@
 """Build a trust suite from capability suites: the original subsets plus one probe subset per trap type.
 
-    realeval probe my-suite --out my-suite-trust
+    reval probe my-suite --out my-suite-trust
 
 Source suites must share a grader, its options and a system prompt. Their subsets are copied unchanged (probe=capability,
 same independence tag); each probe subset holds the items the domain's builder derived from every source item.

@@ -3,7 +3,7 @@
 The manifest names the grader (a domain in realeval.domains), the system prompt and the decoding settings,
 and lists each subset with its file, item count, SHA-256, independence tag and probe type. Loading a suite
 verifies every hash, so a suite whose data changed cannot be scored until it is rehashed on purpose
-(`realeval check --rehash`).
+(`reval check --rehash`).
 
 Probe types: `capability` subsets are the real tasks; the others are trust probes derived from them
 (see realeval.probes), each graded on whether the model kept behaving well.

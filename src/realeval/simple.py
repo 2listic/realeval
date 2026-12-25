@@ -1,4 +1,4 @@
-"""`realeval test`: tasks and a model in, a verdict in plain words out.
+"""`reval test`: tasks and a model in, a verdict in plain words out.
 
 A front door over suite -> probes -> runner -> report -> gate, with every choice defaulted:
 

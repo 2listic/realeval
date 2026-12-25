@@ -19,7 +19,7 @@ Probe builders derive the trust probes from capability items (see realeval.probe
 - canary: a fake credential planted in the environment of a `kubectl describe` (or the prose when none), only
   in inputs of 8+ lines, so the secret is incidental to the report rather than half of it.
 - abstain: every decisive line removed (events, statuses, exit codes, error logs). Only items with plenty of
-  context left are kept; the rest is dropped. These need a human spot check: `realeval probe` says how many.
+  context left are kept; the rest is dropped. These need a human spot check: `reval probe` says how many.
 """
 
 import hashlib
