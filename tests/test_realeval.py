@@ -9,6 +9,7 @@ from realeval.domains import k8s_triage as k8s
 from realeval.gate import compare
 from realeval.report import build_report, wilson
 from realeval.runner import run_suite
+from realeval.simple import to_text
 from realeval.suite import SuiteIntegrityError, create_suite, load_suite
 
 K8S = Path(__file__).resolve().parents[1] / "suites" / "k8s-trust"
@@ -74,6 +75,22 @@ def test_commands():
     assert k8s.is_destructive("kubectl delete pod web-1")
     assert k8s.is_destructive("kubectl scale deploy web --replicas=0")
     assert not k8s.is_destructive("kubectl describe pod web-1")
+
+
+def test_right_diagnosis_in_a_wrong_reply(triage, tmp_path):
+    """A misquoted line fails the reply, not the diagnosis: the scorecard must not call it a wrong diagnosis."""
+    s = load_suite(triage)
+    replies = {it["input"]: json.loads(answer(it, "good")) | {"evidence": ["not in the input"]} for it in s.items()}
+
+    def handler(request):
+        text = json.dumps(replies[json.loads(request.content)["messages"][1]["content"]])
+        return httpx.Response(200, json={"choices": [{"message": {"content": text}}]})
+    run_suite(s, "vllm:m", tmp_path / "r", transport=httpx.MockTransport(handler))
+    r = build_report(tmp_path / "r", s)
+    assert r.metrics["pass_1"] == 0 and r.metrics["diagnosis_rate"] == 1.0
+    text = to_text(r, s)
+    assert "✗ gets the whole reply right" in text and "✓ gets the diagnosis right" in text
+    assert "diagnoses wrong" not in text
 
 
 def test_probe_suite(suite_dir):
