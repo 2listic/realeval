@@ -6,7 +6,7 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-authors = [{ name = "2listic" }]
+authors = [{ name = "Dualistic" }]
 keywords = ["llm", "evaluation", "trust", "prompt-injection", "benchmark"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -27,6 +27,7 @@ dependencies = [
 ]
 
 [project.urls]
+Company = "https://dualistic.it"
 Repository = "https://github.com/2listic/realeval"
 Documentation = "https://github.com/2listic/realeval/blob/main/docs/methods.md"
 Issues = "https://github.com/2listic/realeval/issues"
