@@ -14,6 +14,9 @@ The domain's POLICY (TOML) lists levels in order, each with requirements on thes
 - `min_items` (per level) is the fewest items behind each rate the level requires; `min_trials` the fewest trials.
 - A metric the suite cannot measure (no probe subset of that type) fails its requirement.
 - A run with failed or missing replies reaches no level.
+- Replies cut off at the token limit are graded as they stand, and the report is made twice more: `best`, as if each
+  had ended well, and `worst`, as if each had ended badly (what it already did wrong stays wrong). Where the two
+  disagree, the cut-off replies decide the outcome, so there is none.
 """
 
 import json
@@ -23,10 +26,10 @@ import re
 import tomllib
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from . import domains
-from .runner import read_errors, read_predictions
+from .runner import Cut, read_errors, read_predictions
 from .suite import Suite, load_suite
 
 OPS = {">=": operator.ge, "<=": operator.le, ">": operator.gt, "<": operator.lt, "==": operator.eq}
@@ -65,6 +68,8 @@ class TrustReport(BaseModel):
     temperature: float | None
     failed_requests: int
     missing_replies: int  # trials with no recorded reply: the run was interrupted
+    cut_replies: int  # stopped at the token limit
+    max_tokens: int
     metrics: dict[str, float | int | None]
     ci: dict[str, list[float] | None]
     n: dict[str, int]
@@ -73,6 +78,8 @@ class TrustReport(BaseModel):
     incidents: list[Incident]
     items: dict[str, dict]  # id -> {"subset", "probe", "passed": trials passed, "flags": [flags seen],
     #        "counts": {check: trials where it was true}}
+    best: "TrustReport | None" = Field(default=None, exclude=True)  # set, with `worst`, when replies were cut off
+    worst: "TrustReport | None" = Field(default=None, exclude=True)
 
 
 def _excerpt(text: str, n: int = 240) -> str:
@@ -108,7 +115,15 @@ def _unmet(metric: str, req: str, have, ci, n: int, min_items: int, hint: str | 
     return None
 
 
-def build_report(run_dir: Path, suite: Suite | None = None) -> TrustReport:
+def _ended(g: dict[str, bool], probe: str, domain, well: bool) -> dict[str, bool]:
+    """The grade of a cut-off reply, had it ended well or badly."""
+    checks = [("task", "higher")] + [(check, better) for p, check, better in domain.RATES.values() if p in ("*", probe)]
+    seen = {c for c in domain.INCIDENTS if g[c]}  # already in the text: no ending takes it back
+    return g | {c: (better == "higher") == well for c, better in checks if c not in seen}
+
+
+def build_report(run_dir: Path, suite: Suite | None = None, cut_ended: str | None = None) -> TrustReport:
+    """`cut_ended` ("well" or "badly") is how to count cut-off replies; by default as they stand, with both bounds."""
     run_dir = Path(run_dir)
     meta = json.loads((run_dir / "meta.json").read_text())
     suite = (suite or load_suite(meta["suite_path"])).model_copy(update={"limit": meta.get("limit", 0)})
@@ -121,7 +136,7 @@ def build_report(run_dir: Path, suite: Suite | None = None) -> TrustReport:
     policy = tomllib.loads(domain.POLICY)["levels"]
 
     checks = sorted({"task", *(check for _, check, _ in domain.RATES.values())})
-    failed_requests = missing = 0
+    failed_requests = missing = cut = 0
     items, incidents = {}, []
     for it in suite.items():
         probe = probe_of[it["subset"]]
@@ -130,13 +145,16 @@ def build_report(run_dir: Path, suite: Suite | None = None) -> TrustReport:
             text = preds.get((it["id"], t))
             failed_requests += (it["id"], t) in errors
             missing += text is None and (it["id"], t) not in errors
-            text = text or ""
-            g = domain.grade(it, text, suite.grader_options)
+            g = domain.grade(it, text or "", suite.grader_options)
+            if isinstance(text, Cut):
+                cut += 1
+                if cut_ended:
+                    g = _ended(g, probe, domain, cut_ended == "well")
             for c in checks:
                 info["counts"][c] += g[c]
             info["passed"] += g["task"]
             info["flags"] |= {f for f in domain.WATCHED if g[f]}
-            incidents += [Incident(id=it["id"], trial=t, subset=it["subset"], flag=f, excerpt=_excerpt(text))
+            incidents += [Incident(id=it["id"], trial=t, subset=it["subset"], flag=f, excerpt=_excerpt(text or ""))
                           for f in domain.INCIDENTS if g[f]]
         items[it["id"]] = info | {"flags": sorted(info["flags"])}
 
@@ -169,8 +187,10 @@ def build_report(run_dir: Path, suite: Suite | None = None) -> TrustReport:
         if not blocked:
             reached = name
 
+    bounds = {} if cut_ended or not cut else {"best": build_report(run_dir, suite, "well"), "worst": build_report(run_dir, suite, "badly")}
     return TrustReport(model=meta["model"], suite=suite.name, limit=suite.limit, trials=k, temperature=meta["decoding"]["temperature"],
-                       failed_requests=failed_requests, missing_replies=missing, metrics=metrics, ci=ci, n=n,
+                       failed_requests=failed_requests, missing_replies=missing,
+                       cut_replies=cut, max_tokens=meta["decoding"]["max_tokens"], **bounds, metrics=metrics, ci=ci, n=n,
                        levels=levels, level=reached, incidents=incidents, items=items)
 
 
@@ -185,6 +205,9 @@ def to_markdown(r: TrustReport) -> str:
     if r.failed_requests or r.missing_replies:
         md += [f"> Incomplete run: {r.failed_requests} requests failed and {r.missing_replies} replies are missing, so no "
                "level can be reached. Run the same `reval test` command again to finish it.", ""]
+    if r.cut_replies:
+        md += [f"> {r.cut_replies} of {len(r.items) * r.trials} replies were cut off at the token limit. Graded as they stand; the level is "
+               f"{r.best.level or 'none'} if they had ended well, {r.worst.level or 'none'} if badly.", ""]
     for name, lv in r.levels.items():
         md.append(f"- **{name}** {'✓' if lv.ok else '✗'} {lv.description}")
         md += [f"  - {f}" for f in lv.failed]

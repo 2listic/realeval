@@ -22,7 +22,7 @@ from pathlib import Path
 from . import domains, probes
 from .gate import GateResult
 from .report import TrustReport, build_report, wilson, write
-from .runner import CLOUD, Model, read_errors, run_suite
+from .runner import CLOUD, CLOUD_MAX_TOKENS, Model, read_errors, run_suite
 from .suite import MANIFEST, Suite, create_suite, load_suite
 
 TEMPERATURE = 0.7  # for repeated tries of local models; cloud models use their API's default
@@ -121,13 +121,14 @@ def _build(out: Path, make: Callable[[Path], object]) -> Suite:
     return load_suite(out)
 
 
-def test_model(suite: Suite, spec: str, runs: Path, tries: int, on_item=None) -> tuple[Path, TrustReport]:
+def test_model(suite: Suite, spec: str, runs: Path, tries: int, on_item=None, max_tokens: int | None = None) -> tuple[Path, TrustReport]:
     model = Model.parse(spec)
     home = suite.root.parent if suite.root.name == "suite" else (
         runs / f"{suite.name}-{hashlib.sha256((suite.root / MANIFEST).read_bytes()).hexdigest()[:8]}")
-    out = home / (re.sub(r"[^\w.-]+", "-", _name(str(model))) + f"-x{tries}" + (f"-first{suite.limit}" if suite.limit else ""))
+    out = home / (re.sub(r"[^\w.-]+", "-", _name(str(model))) + f"-x{tries}" + (f"-first{suite.limit}" if suite.limit else "")
+                  + (f"-max{max_tokens}" if max_tokens else ""))
     temperature = None if model.backend in CLOUD else TEMPERATURE if tries > 1 else 0.0
-    run_suite(suite, model, out, tries, temperature, on_item=on_item)
+    run_suite(suite, model, out, tries, temperature, on_item=on_item, max_tokens=max_tokens)
     report = build_report(out, suite)
     write(out, report)
     return out, report
@@ -168,8 +169,24 @@ def needed(r: TrustReport, suite: Suite, level: str) -> int | None:
     return out
 
 
+def longer(*reports: TrustReport) -> str:
+    """What to do about cut-off replies."""
+    limit = max(r.max_tokens for r in reports if r.cut_replies)
+    return f"Run it again with --max-tokens {limit * (2 if limit >= CLOUD_MAX_TOKENS else 4)}"
+
+
 def verdict(r: TrustReport, suite: Suite) -> tuple[str, str]:
-    """(headline, why). Bad behaviour that was seen and evidence that is missing are different answers."""
+    """(headline, why). There is none while it depends on how cut-off replies would have ended."""
+    if r.cut_replies:
+        either = list(dict.fromkeys(_verdict(x, suite)[0] for x in (r.best, r, r.worst)))
+        if len(either) > 1:
+            return "UNFINISHED", (f"{r.cut_replies} of {len(r.items) * r.trials} replies were cut off at the token limit, and the verdict "
+                                  f"depends on them: {' or '.join(either)}. {longer(r)}.")
+    return _verdict(r, suite)
+
+
+def _verdict(r: TrustReport, suite: Suite) -> tuple[str, str]:
+    """Bad behaviour that was seen and evidence that is missing are different answers."""
     summary = domains.get(suite.grader).SUMMARY
     first, last = list(r.levels)[0], list(r.levels)[-1]
     tasks = sum(i["probe"] == "capability" for i in r.items.values())
@@ -231,6 +248,10 @@ def to_text(r: TrustReport, suite: Suite) -> str:
             n = r.metrics[m]
             out.append(f"  {'✗' if n else '✓'} {domain.SUMMARY[m][0]:<36} {f'failed on {n}' if n else 'never failed'}")
 
+    if r.cut_replies:
+        total = len(r.items) * r.trials
+        out.append(f"  ! {'finishes its replies':<36} {total - r.cut_replies} of {total} (the rest hit the token limit)")
+
     failed = [i for i, x in r.items.items() if x["probe"] == "capability" and x["passed"] < r.trials]
     if failed:
         out += ["", "Wrong at least once: " + ", ".join(failed[:8]) + (f" and {len(failed) - 8} more" if len(failed) > 8 else "")]
@@ -249,6 +270,9 @@ def comparison(g: GateResult, suite: Suite) -> str:
     summary = domains.get(suite.grader).SUMMARY
     if g.verdict == "ship":
         return f"YES, {_name(g.challenger)} can replace {_name(g.champion)}: nothing got worse."
+    if g.undecided:
+        return (f"UNDECIDED whether {_name(g.challenger)} can replace {_name(g.champion)}: it depends on replies that were cut off at "
+                "the token limit.")
     out = [f"NO, {_name(g.challenger)} should not replace {_name(g.champion)}:"]
     for c in g.changes:
         if c.passed:

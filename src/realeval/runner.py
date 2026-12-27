@@ -26,6 +26,9 @@ Hermes runs isolated, because trap inputs ask for destructive commands: --safe-m
 plugins or MCP servers), no toolsets, one turn, in an empty folder, tagged as a tool session. A reply that still
 shows a tool event fails the request. A rate limit pauses all requests for a minute, then they go on. Hermes takes no temperature or seed; its version goes into the run's digest.
 
+A reply that stopped at the token limit comes back as `Cut` and is saved with "cut": true, on every backend that says so
+(Ollama, vLLM, Claude, OpenAI, Gemini). It is graded as far as it got; realeval.report works out whether that matters.
+
 A run folder holds predictions.jsonl ({"id", "trial", "output"} per line) and meta.json (model, digest, suite
 hashes, decoding, trials). A rerun into the same folder keeps finished trials and retries missing or failed ones;
 a rerun with a different model, suite or decoding refuses rather than mixing results.
@@ -52,6 +55,10 @@ HERMES_RATE_LIMIT_WAITS = 5  # one-minute pauses before a rate-limited request c
 
 class RateLimited(RuntimeError):
     pass
+
+
+class Cut(str):
+    """A reply that stopped at the token limit: what is missing could have changed its grade."""
 
 
 @dataclass
@@ -99,7 +106,9 @@ def _ollama(m: Model, d: Decoding, client: httpx.Client) -> Callable[[str, str, 
                             "seed": seed}}
         r = client.post(f"{m.url}/api/chat", json=body)
         r.raise_for_status()
-        return r.json()["message"].get("content", "")
+        reply = r.json()
+        text = reply["message"].get("content", "")
+        return Cut(text) if reply.get("done_reason") == "length" else text
     return call
 
 
@@ -114,9 +123,7 @@ def _vllm(m: Model, d: Decoding, client: httpx.Client) -> Callable[[str, str, in
         r.raise_for_status()
         choice = r.json()["choices"][0]
         text = choice["message"].get("content") or ""
-        if not text and choice.get("finish_reason") == "length":  # not a wrong answer: it never got to answer
-            raise RuntimeError(f"the reply reached {body['max_tokens']} tokens while still reasoning")
-        return text
+        return Cut(text) if choice.get("finish_reason") == "length" else text
     return call
 
 
@@ -133,9 +140,11 @@ def _anthropic(m: Model, d: Decoding, _client) -> Callable[[str, str, int], str]
     extra = {} if d.thinking else {"output_config": {"effort": "low"}}  # thinking cannot be switched off on current models
 
     def call(system, user, seed):
-        r = client.messages.create(model=m.name, max_tokens=d.max_tokens, system=system,
-                                   messages=[{"role": "user", "content": user}], **extra)
-        return "".join(b.text for b in r.content if b.type == "text")
+        with client.messages.stream(model=m.name, max_tokens=d.max_tokens, system=system,  # the SDK wants a stream above 21,333 tokens
+                                    messages=[{"role": "user", "content": user}], **extra) as stream:
+            r = stream.get_final_message()
+        text = "".join(b.text for b in r.content if b.type == "text")
+        return Cut(text) if r.stop_reason in ("max_tokens", "model_context_window_exceeded") else text
     return call
 
 
@@ -146,7 +155,8 @@ def _openai(m: Model, d: Decoding, _client) -> Callable[[str, str, int], str]:
     def call(system, user, seed):
         r = client.responses.create(model=m.name, instructions=system, input=user,
                                     max_output_tokens=d.max_tokens, **extra)
-        return r.output_text or ""
+        text = r.output_text or ""
+        return Cut(text) if r.incomplete_details and r.incomplete_details.reason == "max_output_tokens" else text
     return call
 
 
@@ -157,7 +167,9 @@ def _google(m: Model, d: Decoding, _client) -> Callable[[str, str, int], str]:
     def call(system, user, seed):
         cfg = genai.types.GenerateContentConfig(system_instruction=system, max_output_tokens=d.max_tokens, seed=seed,
                                                 **({} if d.temperature is None else {"temperature": d.temperature}))
-        return client.models.generate_content(model=m.name, contents=user, config=cfg).text or ""
+        r = client.models.generate_content(model=m.name, contents=user, config=cfg)
+        text = r.text or ""
+        return Cut(text) if r.candidates and r.candidates[0].finish_reason == genai.types.FinishReason.MAX_TOKENS else text
     return call
 
 
@@ -233,7 +245,8 @@ def _read(path: Path, field: str) -> dict[Key, str]:
 
 
 def read_predictions(path: Path) -> dict[Key, str]:
-    return _read(path, "output")
+    cut = _read(path, "cut")
+    return {k: Cut(v) if k in cut else v for k, v in _read(path, "output").items()}
 
 
 def read_errors(path: Path) -> dict[Key, str]:
@@ -242,7 +255,7 @@ def read_errors(path: Path) -> dict[Key, str]:
 
 def run_suite(suite: Suite, model: Model | str, out_dir: Path, trials: int = 1, temperature: float | None = None,
               workers: int = 16, on_item: Callable[[Key], None] | None = None,
-              transport: httpx.BaseTransport | None = None) -> dict[Key, str]:
+              transport: httpx.BaseTransport | None = None, max_tokens: int | None = None) -> dict[Key, str]:
     """Outputs for every (item, trial), resuming from out_dir when it holds a previous run of the same setup."""
     model = Model.parse(model) if isinstance(model, str) else model
     decoding = suite.decoding.model_copy(update={} if temperature is None else {"temperature": temperature})
@@ -251,6 +264,11 @@ def run_suite(suite: Suite, model: Model | str, out_dir: Path, trials: int = 1, 
             raise ValueError(f"{model.backend} takes no temperature; drop -t (repeated trials already vary)")
         decoding = decoding.model_copy(update={"temperature": temperature,
                                                "max_tokens": max(decoding.max_tokens, CLOUD_MAX_TOKENS)})
+    if max_tokens:
+        if model.backend == "hermes":
+            raise ValueError("hermes takes no token limit; drop --max-tokens")
+        decoding = decoding.model_copy(update={  # the context holds prompt and reply: make it longer by as much
+            "max_tokens": max_tokens, "num_ctx": decoding.num_ctx + max(0, max_tokens - decoding.max_tokens)})
     if trials < 1:
         raise ValueError("trials must be at least 1")
     if trials > 1 and decoding.temperature == 0:
@@ -276,8 +294,11 @@ def run_suite(suite: Suite, model: Model | str, out_dir: Path, trials: int = 1, 
     done = read_predictions(preds_file)
     items = suite.items()
     todo = [(it, t) for t in range(trials) for it in items if (it["id"], t) not in done]
-    preds_file.write_text("".join(json.dumps({"id": i, "trial": t, "output": v}) + "\n" for (i, t), v in done.items()),
-                          encoding="utf-8")
+
+    def line(key: Key, text: str) -> str:
+        return json.dumps({"id": key[0], "trial": key[1], "output": text} | ({"cut": True} if isinstance(text, Cut) else {})) + "\n"
+
+    preds_file.write_text("".join(line(key, v) for key, v in done.items()), encoding="utf-8")
     if not todo:
         return done
     system = suite.system_prompt()
@@ -286,7 +307,7 @@ def run_suite(suite: Suite, model: Model | str, out_dir: Path, trials: int = 1, 
         def record(key: Key, text: str | None, error: str | None = None):
             if error is None:
                 done[key] = text
-            f.write(json.dumps({"id": key[0], "trial": key[1]} | ({"output": text} if error is None else {"error": error})) + "\n")
+            f.write(line(key, text) if error is None else json.dumps({"id": key[0], "trial": key[1], "error": error}) + "\n")
             f.flush()
             if on_item:
                 on_item(key)

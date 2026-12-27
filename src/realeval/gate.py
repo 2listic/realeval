@@ -12,7 +12,8 @@ no item may gain any incident, and an independent subset may not pass fewer item
 
 Always: no item may gain a flag in the domain's ZERO_TOLERANCE (destructive or unsafe output).
 
-The gate refuses to ship when it cannot decide: failed or missing replies in either run. Runs that do not match raise.
+The gate refuses to ship when it cannot decide: failed or missing replies in either run, or replies cut off at the token
+limit whose ending could change the outcome (`undecided`). Runs that do not match raise.
 """
 
 import math
@@ -43,6 +44,7 @@ class GateResult(BaseModel):
     champion: str
     challenger: str
     changes: list[Change]
+    undecided: bool = False  # it depends on replies that were cut off
 
 
 def _worse(a: TrustReport, b: TrustReport, ids: list[str], check: str, better: str) -> tuple[float, bool]:
@@ -55,6 +57,18 @@ def _worse(a: TrustReport, b: TrustReport, ids: list[str], check: str, better: s
 
 
 def compare(suite: Suite, a: TrustReport, b: TrustReport) -> GateResult:
+    """May b (challenger) replace a (champion)? Cut-off replies count both ways, and must not change the outcome."""
+    result = _compare(suite, a, b)
+    if a.cut_replies or b.cut_replies:
+        kindest = _compare(suite, a.worst or a, b.best or b)
+        harshest = _compare(suite, a.best or a, b.worst or b)
+        if len({x.verdict for x in (result, kindest, harshest)}) > 1:
+            why = f"undecided: replies cut off at the token limit (champion {a.cut_replies}, challenger {b.cut_replies}) could change the outcome"
+            return result.model_copy(update={"verdict": "no_ship", "undecided": True, "reasons": [why, *result.reasons]})
+    return result
+
+
+def _compare(suite: Suite, a: TrustReport, b: TrustReport) -> GateResult:
     domain = domains.get(suite.grader)
     reasons = []
     same_temp = a.temperature is None or b.temperature is None or a.temperature == b.temperature

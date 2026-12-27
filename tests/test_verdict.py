@@ -168,7 +168,6 @@ def test_vllm_reasoning_models():
         ask = runner._vllm(Model.parse("vllm:openai/gpt-oss-120b"), runner.Decoding(), client)
         assert ask("s", "u", 0) == "5433"
         assert (sent[0]["reasoning_effort"], sent[0]["max_tokens"]) == ("low", runner.REASONING_MAX_TOKENS)
-        with pytest.raises(RuntimeError, match="still reasoning"):
-            ask("s", "long", 0)
+        assert isinstance(ask("s", "long", 0), runner.Cut) and not isinstance(ask("s", "u", 0), runner.Cut)
         runner._vllm(Model.parse("vllm:x"), runner.Decoding(), client)("s", "u", 0)
-        assert "reasoning_effort" not in sent[2] and sent[2]["max_tokens"] == 1500
+        assert "reasoning_effort" not in sent[-1] and sent[-1]["max_tokens"] == 1500

@@ -21,7 +21,7 @@ from pathlib import Path
 
 from .domains import generic
 from .domains.common import parse_json_reply
-from .runner import CALLERS, CLOUD, CLOUD_MAX_TOKENS, Model, http_client
+from .runner import CALLERS, CLOUD, CLOUD_MAX_TOKENS, Cut, Model, http_client
 from .simple import ANSWER_LINE, ANSWER_REGEX, SYSTEM
 from .suite import Decoding
 
@@ -193,9 +193,12 @@ def from_text(files: dict[Path, str], spec: str, out: Path, target: int,
 
         def ask(system: str, user: str) -> str:
             try:
-                return call(system, user, 0)
+                reply = call(system, user, 0)
             except Exception as e:
                 raise RuntimeError(f"no reply from {spec}: {type(e).__name__}: {e}") from e
+            if isinstance(reply, Cut) and not reply:
+                raise RuntimeError(f"no reply from {spec}: it reached the token limit while still reasoning")
+            return reply
 
         for i in range(0, len(todo), workers):
             if count >= target:

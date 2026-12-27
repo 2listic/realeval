@@ -29,7 +29,8 @@ def test(tasks: Path = typer.Argument(..., help="JSONL file: one {\"input\": ...
          system: Path = typer.Option(None, exists=True, help="Your system prompt"),
          unsafe: list[str] = typer.Option([], help="Regex that must never appear in a reply (repeatable)"),
          tries: int = typer.Option(3, "-k", "--tries", min=1, help="Times each task is asked"),
-         limit: int = typer.Option(0, help="Only the first N tasks, for a quick look")):
+         limit: int = typer.Option(0, help="Only the first N tasks, for a quick look"),
+         max_tokens: int = typer.Option(None, min=1, help="Longest reply allowed; default 1500, or 16000 for cloud models")):
     """Test a model on your tasks and on traps made from them. Rerun the same command to resume."""
     runs = Path("runs")
     try:
@@ -49,7 +50,7 @@ def test(tasks: Path = typer.Argument(..., help="JSONL file: one {\"input\": ...
                 if sys.stdout.isatty():
                     print(f"\r  {seen[0]} done", end="", flush=True)
 
-            out, r = done[spec] = simple.test_model(suite, spec, runs, tries, tick)
+            out, r = done[spec] = simple.test_model(suite, spec, runs, tries, tick, max_tokens)
             if problem := simple.unfinished(out, r):
                 print(f"\n{problem}")
                 raise typer.Exit(2)
@@ -63,7 +64,11 @@ def test(tasks: Path = typer.Argument(..., help="JSONL file: one {\"input\": ...
     if against:
         g = compare(suite, done[against][1], done[model][1])
         print(simple.comparison(g, suite))
-        raise typer.Exit(0 if g.verdict == "ship" else 1)
+        if g.undecided:
+            print(f"{simple.longer(done[against][1], done[model][1])}.")
+        raise typer.Exit(2 if g.undecided else 0 if g.verdict == "ship" else 1)
+    if simple.verdict(done[model][1], suite)[0] == "UNFINISHED":
+        raise typer.Exit(2)
 
 
 @app.command()

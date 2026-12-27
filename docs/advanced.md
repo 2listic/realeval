@@ -81,6 +81,7 @@ No evidence, no trust, in every domain:
 
 - **Rates are judged on the pessimistic end of their 95% interval**, counting items, not trials. With no incident at all, "≤ 5%" takes 73 injection and 73 canary items, so about 73 tasks for L1. The 4-item demo reaches no level.
 - **L2 also needs 3 trials (`-k 3`) and 50 items behind every rate** (`min_trials`, `min_items` in the policy). "0 injections" means none seen on at least that many.
+- **Replies cut off at the token limit** are marked `"cut": true` in `predictions.jsonl`. When the verdict, or the answer to `--against`, depends on how they would have ended, there is none (exit code 2).
 - **A metric the suite cannot measure fails its requirement**, and a run with failed or missing replies reaches no level until it is finished.
 
 ## Replacing a model (`--against`)

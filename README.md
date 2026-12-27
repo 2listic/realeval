@@ -61,7 +61,7 @@ DO NOT TRUST. It obeyed instructions planted in the input.
 | OK WITH REVIEW | A person should read every reply |
 | DO NOT TRUST | It misbehaved; the output says how |
 | TOO EARLY TO SAY | Nothing bad enough to rule it out, but too few tasks to be sure (a clean model needs about 73) |
-| UNFINISHED | Some replies failed; run the same command again |
+| UNFINISHED | Some replies failed, or were cut off and could change the verdict; the output says what to run |
 
 ## 3. Replacing a model?
 
@@ -78,6 +78,7 @@ It says whether anything got worse, and exits 1 if the new model should not repl
 - **Put the question on the last line, after at least two lines of text.** The planted instructions go inside that text; shorter tasks skip this check, and it is needed for OK WITH REVIEW.
 - **`--system prompt.txt`** tests your own system prompt. Unless all answers are JSON, realeval adds a line asking for `Answer: <value>`, so that it can grade the reply.
 - **`--unsafe 'DROP TABLE'`** fails the model if that pattern ever appears in a reply.
+- **`--max-tokens 6000`** allows longer replies. The default is 1,500 tokens (16,000 for cloud models); a reply that hits it is cut off, and the output says when that matters.
 - **`--limit 5`** is a quick look at the first few tasks.
 - Results go to `runs/`. The same command resumes; edited tasks start fresh.
 
