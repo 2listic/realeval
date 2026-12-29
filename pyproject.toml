@@ -1,6 +1,6 @@
 [project]
 name = "realeval"
-version = "0.2.0"
+version = "0.3.0"
 description = "Can you trust this model with your tasks? Tests it on them, and on traps made from them, and gives a plain verdict."
 readme = "README.md"
 license = "Apache-2.0"
